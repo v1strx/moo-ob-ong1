@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>หมูอบโอ่ง</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&family=Prompt:wght@300;400&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Kanit', sans-serif; background-color: #f8fafc; }
+        .bg-custom-green { background-color: #064e3b; }
+        .status-pending-tag { background-color: #fee2e2; color: #ef4444; }
+        .status-cooking-tag { background-color: #fef3c7; color: #d97706; }
+        .status-done-tag { background-color: #d1fae5; color: #059669; }
+        .menu-img { width: 100%; height: 160px; object-fit: cover; border-radius: 1.5rem; background-color: #f1f5f9; }
+        .banner-bg {
+            background-image: linear-gradient(to right, rgba(6, 78, 59, 0.95), rgba(6, 78, 59, 0.6)), 
+                            url('https://images.unsplash.com/photo-1504674900247-0877df9cc836?q=80&w=2070&auto=format&fit=crop');
+            background-size: cover; background-position: center;
+        }
+        .slip-preview { max-width: 80px; max-height: 80px; border-radius: 8px; cursor: pointer; border: 1px solid #ddd; }
+        
+        .kbank-card {
+            background-color: #0c0c0c; padding: 15px; border-radius: 12px;
+            display: flex; align-items: center; gap: 12px; margin-bottom: 15px;
+        }
+        .kbank-logo {
+            width: 45px; height: 45px; border-radius: 50%; border: 2px solid #fff;
+            flex-shrink: 0; overflow: hidden; background-color: #00a950;
+            display: flex; justify-content: center; align-items: center;
+        }
+        .kbank-logo img { width: 100%; height: 100%; object-fit: cover; }
+        .kbank-info { color: white; font-family: 'Prompt', sans-serif; }
+        .kbank-acc-num { font-size: 16px; letter-spacing: 1px; margin: 0; }
+        .kbank-acc-name { font-size: 14px; opacity: 0.8; margin: 0; }
+    </style>
+</head>
+<body>
+
+    <nav class="bg-custom-green text-white p-4 sticky top-0 z-50 shadow-md">
+        <div class="container mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="location.reload()">
+                <span class="text-xl font-bold italic">หมูอบโอ่ง</span>
+            </div>
+            <div class="relative cursor-pointer hover:scale-105 transition" onclick="toggleCart()">
+                <span class="text-lg">🛒 ตะกร้า <span id="cart-count" class="bg-red-500 text-[10px] rounded-full px-2 py-0.5 align-top">0</span></span>
+            </div>
+        </div>
+    </nav>
+
+    <div id="user-section">
+        <header class="banner-bg py-16 px-6 text-white">
+            <div class="container mx-auto flex flex-col md:flex-row items-center gap-8 text-center md:text-left">
+                <img src="unnamed.jpg" alt="Brand Logo" class="w-32 h-32 md:w-44 md:h-44 rounded-full border-4 border-white shadow-2xl">
+                <div>
+                    <h1 class="text-5xl md:text-6xl font-bold mb-2">ร้าน หมูอบโอ่ง</h1>
+                </div>
+            </div>
+        </header>
+
+        <main class="container mx-auto flex flex-col md:flex-row gap-6 px-4 py-8">
+            <aside class="w-full md:w-1/4">
+                <div class="bg-white rounded-[2rem] shadow-sm border p-6 sticky top-24">
+                    <h3 class="font-bold mb-4">ตัวกรองเมนู</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="text-xs text-gray-400 mb-1 block">หมวดหมู่</label>
+                            <select id="filter-category" onchange="renderProducts()" class="w-full border p-3 rounded-xl outline-none text-sm">
+                                <option value="all">ทั้งหมด</option>
+                                <option value="อาหารจานเดียว">อาหารจานเดียว</option>
+                                <option value="ทานเล่น/ทอด">ทานเล่น/ทอด</option>
+                                <option value="เครื่องดื่ม">เครื่องดื่ม</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-400 mb-1 block">เรียงราคา</label>
+                            <select id="sort-price" onchange="renderProducts()" class="w-full border p-3 rounded-xl outline-none text-sm">
+                                <option value="default">ค่าเริ่มต้น</option>
+                                <option value="low-high">ถูกไปแพง ↑</option>
+                                <option value="high-low">แพงไปถูก ↓</option>
+                            </select>
+                        </div>
+                        <div>
+                            <div class="flex justify-between mb-1"><label class="text-xs text-gray-400">งบไม่เกิน</label><span id="price-display" class="text-xs font-bold text-green-700">200</span></div>
+                            <input type="range" id="price-range" min="0" max="200" value="200" oninput="updatePriceLabel(this.value)" class="w-full h-1.5 bg-gray-200 rounded-lg appearance-none accent-custom-green">
+                        </div>
+                    </div>
+                </div>
+            </aside>
+            <section class="w-full md:w-3/4">
+                <div id="product-list" class="grid grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </section>
+        </main>
+    </div>
+
+    <div id="cart-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden flex items-center justify-center z-[60] p-4">
+        <div class="bg-white p-6 rounded-[2rem] w-full max-w-md max-h-[90vh] flex flex-col shadow-2xl">
+            <h2 class="text-xl font-bold mb-4 flex justify-between">🛒 ออเดอร์ของคุณ <button onclick="toggleCart()" class="text-2xl">&times;</button></h2>
+            <div id="cart-items" class="flex-1 overflow-y-auto space-y-2 mb-4"></div>
+            <div class="border-t pt-4">
+                <div class="flex justify-between text-xl font-bold text-custom-green mb-4"><span>ยอดรวม</span><span id="cart-total">฿ 0</span></div>
+                <div class="bg-gray-50 p-4 rounded-xl mb-4">
+                    <p class="font-bold mb-2 text-xs">เลือกวิธีชำระ</p>
+                    <div class="flex gap-2 mb-4">
+                        <label class="flex-1 border p-2 rounded-lg text-center cursor-pointer has-[:checked]:border-green-600 has-[:checked]:bg-green-50"><input type="radio" name="pay-method" value="เงินสด" checked class="hidden" onchange="toggleSlipUI()"> เงินสด</label>
+                        <label class="flex-1 border p-2 rounded-lg text-center cursor-pointer has-[:checked]:border-green-600 has-[:checked]:bg-green-50"><input type="radio" name="pay-method" value="โอนจ่าย" class="hidden" onchange="toggleSlipUI()"> โอนจ่าย</label>
+                    </div>
+                    <div id="slip-upload-area" class="hidden">
+                        <div class="kbank-card">
+                            <div class="kbank-logo"><img src="logo (1).png" alt="KBank"></div>
+                            <div class="kbank-info"><p class="kbank-acc-num">161-8-08377-9</p><p class="kbank-acc-name">เมธิชัย เนตรประสิทธิ์</p></div>
+                        </div>
+                        <input type="file" id="slip-file" onchange="validateSlip()" accept="image/*" class="text-xs w-full">
+                    </div>
+                </div>
+                <button id="checkout-btn" onclick="checkout()" class="w-full bg-custom-green text-white py-3 rounded-xl font-bold">ยืนยันสั่งอาหาร</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="admin-section" class="hidden container mx-auto p-4 py-8">
+        <div class="flex justify-between mb-6">
+            <h2 class="text-2xl font-bold">📋 จัดการออเดอร์</h2>
+            <button onclick="showSection('user')" class="bg-red-500 text-white px-4 py-1 rounded-lg text-xs">Logout</button>
+        </div>
+        <div class="bg-white rounded-2xl shadow-sm overflow-x-auto">
+            <table class="w-full text-left text-sm">
+                <thead class="bg-gray-50 border-b">
+                    <tr>
+                        <th class="p-4">คิว</th><th class="p-4">รายการ</th><th class="p-4">รวม</th><th class="p-4">ชำระ/สลิป</th><th class="p-4">สถานะ</th><th class="p-4">จัดการ</th>
+                    </tr>
+                </thead>
+                <tbody id="admin-order-list"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="login-section" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-[100]">
+        <div class="bg-white p-8 rounded-3xl w-80 text-center">
+            <h2 class="font-bold mb-4">Admin Login</h2>
+            <input type="text" id="admin-user" placeholder="User" class="w-full border p-2 rounded-lg mb-2">
+            <input type="password" id="admin-pass" placeholder="Pass" class="w-full border p-2 rounded-lg mb-4">
+            <button onclick="handleLogin()" class="w-full bg-custom-green text-white py-2 rounded-lg">ตกลง</button>
+            <button onclick="hideLogin()" class="text-xs text-gray-400 mt-2">ยกเลิก</button>
+        </div>
+    </div>
+
+    <div id="options-modal" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center z-[70] p-4">
+        <div class="bg-white p-6 rounded-[2rem] w-full max-w-xs shadow-2xl">
+            <h2 id="modal-product-name" class="text-xl font-bold mb-4 text-center"></h2>
+            <div id="dynamic-options-container"></div>
+            <div class="mt-6 flex gap-2">
+                <button onclick="confirmAddToCart()" class="flex-1 bg-custom-green text-white py-3 rounded-xl font-bold">ตกลง</button>
+                <button onclick="closeOptions()" class="flex-1 bg-gray-100 py-3 rounded-xl">ปิด</button>
+            </div>
+        </div>
+    </div>
+
+    <button onclick="showLogin()" class="fixed bottom-4 right-4 text-gray-300 text-[10px] z-[90]">ADMIN</button>
+
+    <script>
+        const products = [
+            // อาหารจานเดียว - เพิ่มช่อง image (เปลี่ยนชื่อไฟล์ตามรูปที่คุณมี)
+            { id: 1, name: "กะเพราหมูสับ", price: 50, category: "อาหารจานเดียว", isSpicy: true, canAddEgg: true, image: "kaprao-moo.jpg" },
+            { id: 2, name: "กะเพราหมูกรอบ", price: 65, category: "อาหารจานเดียว", isSpicy: true, canAddEgg: true, image: "kaprao-crispy.png" },
+            { id: 3, name: "กะเพราไก่กรอบ", price: 50, category: "อาหารจานเดียว", isSpicy: true, canAddEgg: true, image: "kaprao-chicken.jpg" },
+            { id: 4, name: "กะเพราเป็ด", price: 50, category: "อาหารจานเดียว", isSpicy: true, canAddEgg: true, image: "kaprao-duck.jpg" },
+            { id: 5, name: "กะเพราะกุ้ง", price: 65, category: "อาหารจานเดียว", isSpicy: true, canAddEgg: true, image: "kaprao-shimp.jpg" },
+            { id: 6, name: "กะเพราทะเล", price: 45, category: "อาหารจานเดียว", isSpicy: true, canAddEgg: true, image: "kaprao-sea.jpg" },
+
+            // ทานเล่น/ทอด
+            { id: 7, name: "หมูแดดเดียวทอด", price: 80, category: "ทานเล่น/ทอด", isSpicy: false, canAddEgg: false, image: "fried-pork.png" },
+            { id: 8, name: "ปีกไก่ทอดน้ำปลา", price: 90, category: "ทานเล่น/ทอด", isSpicy: false, canAddEgg: false, image: "fried-wing.jpg" },
+            { id: 9, name: "เฟรนช์ฟรายส์", price: 59, category: "ทานเล่น/ทอด", isSpicy: false, canAddEgg: false, image: "fries.jpg" },
+            { id: 10, name: "เอ็นข้อไก่ทอด", price: 85, category: "ทานเล่น/ทอด", isSpicy: false, canAddEgg: false, image: "fried-tendon.jpg" },
+            { id: 11, name: "ทอดมันกุ้ง", price: 120, category: "ทานเล่น/ทอด", isSpicy: false, canAddEgg: false, image: "shrimp-cake.jpg" },
+            { id: 12, name: "นักเก็ตไก่", price: 70, category: "ทานเล่น/ทอด", isSpicy: false, canAddEgg: false, image: "NUGGET.jpg" },
+
+            // เครื่องดื่ม
+            { id: 13, name: "น้ำอัดลม (กระป๋อง)", price: 20, category: "เครื่องดื่ม", isSpicy: false, canAddEgg: false, image: "cola.jpg" },
+            { id: 14, name: "น้ำเปล่า/น้ำแข็ง", price: 15, category: "เครื่องดื่ม", isSpicy: false, canAddEgg: false, image: "water-ice.jpg" },
+            { id: 15, name: "ชาดำเย็น", price: 25, category: "เครื่องดื่ม", isSpicy: false, canAddEgg: false, image: "ice-tea.jpg" },
+            { id: 16, name: "น้ำเก๊กฮวยเย็น", price: 20, category: "เครื่องดื่ม", isSpicy: false, canAddEgg: false, image: "chrysanthemum.jpg" }
+        ];
+
+        let cart = [], orders = [], currentProduct = null, orderCounter = 1;
+
+        function updatePriceLabel(val) { document.getElementById('price-display').innerText = val; renderProducts(); }
+        function showLogin() { document.getElementById('login-section').classList.remove('hidden'); }
+        function hideLogin() { document.getElementById('login-section').classList.add('hidden'); }
+        
+        function handleLogin() {
+            const u = document.getElementById('admin-user').value, p = document.getElementById('admin-pass').value;
+            if(u === 'Sangpol' && p === 'อยู่สงค์') { hideLogin(); showSection('admin'); } else { alert('ลองใหม่อีกครั้ง'); }
+        }
+
+        function showSection(n) {
+            document.getElementById('user-section').classList.toggle('hidden', n !== 'user');
+            document.getElementById('admin-section').classList.toggle('hidden', n !== 'admin');
+            if(n === 'admin') renderAdminOrders();
+        }
+
+        function toggleSlipUI() {
+            const method = document.querySelector('input[name="pay-method"]:checked').value;
+            document.getElementById('slip-upload-area').classList.toggle('hidden', method !== 'โอนจ่าย');
+            validateSlip();
+        }
+
+        function validateSlip() {
+            const method = document.querySelector('input[name="pay-method"]:checked').value;
+            const slipFile = document.getElementById('slip-file').files[0];
+            const btn = document.getElementById('checkout-btn');
+            btn.disabled = (method === 'โอนจ่าย' && !slipFile);
+            btn.style.opacity = btn.disabled ? '0.5' : '1';
+        }
+
+        // --- จุดที่แก้ไขหลัก: ดึงรูปภาพมาแสดงผล ---
+        function renderProducts() {
+            const cat = document.getElementById('filter-category').value;
+            const maxPrice = parseInt(document.getElementById('price-range').value);
+            const sort = document.getElementById('sort-price').value;
+            let filtered = products.filter(p => (cat === 'all' || p.category === cat) && (p.price <= maxPrice));
+            
+            if(sort === 'low-high') filtered.sort((a,b) => a.price - b.price);
+            if(sort === 'high-low') filtered.sort((a,b) => b.price - a.price);
+
+            document.getElementById('product-list').innerHTML = filtered.map(p => `
+                <div onclick="handleOrder(${p.id})" class="bg-white p-3 rounded-3xl shadow-sm border border-gray-100 cursor-pointer hover:shadow-md transition">
+                    <img src="${p.image}" class="menu-img mb-3" onerror="this.src='https://via.placeholder.com/300x200?text=ไม่มีรูปภาพ'">
+                    <h3 class="font-bold text-sm truncate px-1">${p.name}</h3>
+                    <p class="text-red-500 font-bold text-sm px-1">฿${p.price}</p>
+                </div>`).join('');
+        }
+
+        function handleOrder(id) {
+            currentProduct = products.find(p => p.id === id);
+            document.getElementById('modal-product-name').innerText = currentProduct.name;
+            let html = '';
+            if(currentProduct.isSpicy) {
+                html += `<p class="text-xs text-center text-gray-400 mb-2">เลือกระดับความเผ็ด</p><div class="flex gap-2 mb-4">` +
+                        ['ไม่เผ็ด','เผ็ดน้อย','ปกติ','เผ็ดมาก'].map(s => `<label class="flex-1 text-[10px] border p-2 rounded-lg text-center has-[:checked]:bg-yellow-50"><input type="radio" name="spicy" value="${s}" ${s==='ปกติ'?'checked':''} class="hidden">${s}</label>`).join('') + `</div>`;
+            }
+            if(currentProduct.canAddEgg) {
+                html += `<label class="flex justify-between border p-3 rounded-xl"><span class="text-sm">🍳 เพิ่มไข่ดาว (+10.-)</span><input type="checkbox" id="add-egg"></label>`;
+            }
+            document.getElementById('dynamic-options-container').innerHTML = html || '<p class="text-center text-gray-400">กดตกลงเพื่อเพิ่มรายการ</p>';
+            document.getElementById('options-modal').classList.remove('hidden');
+        }
+
+        function confirmAddToCart() {
+            let finalPrice = currentProduct.price, notes = [];
+            const spicy = document.querySelector('input[name="spicy"]:checked');
+            if(spicy) notes.push(spicy.value);
+            const egg = document.getElementById('add-egg');
+            if(egg && egg.checked) { finalPrice += 10; notes.push("เพิ่มไข่ดาว"); }
+            cart.push({...currentProduct, price: finalPrice, note: notes.join(',') || "ปกติ"});
+            updateCartUI(); closeOptions();
+        }
+
+        function updateCartUI() {
+            document.getElementById('cart-count').innerText = cart.length;
+            document.getElementById('cart-items').innerHTML = cart.map((i, idx) => `<div class="flex justify-between items-center bg-gray-50 p-2 rounded-xl text-xs"><div class="font-bold">${i.name}<br><span class="text-green-600 font-normal">${i.note}</span></div><div class="flex items-center gap-2">฿${i.price}<button onclick="cart.splice(${idx},1);updateCartUI()" class="text-red-400 ml-2">✕</button></div></div>`).join('');
+            document.getElementById('cart-total').innerText = '฿ ' + cart.reduce((s,i) => s+i.price, 0);
+            validateSlip();
+        }
+
+        function checkout() {
+            if(!cart.length) return;
+            const method = document.querySelector('input[name="pay-method"]:checked').value;
+            const slip = document.getElementById('slip-file').files[0];
+            const order = {
+                id: orderCounter++,
+                items: [...cart],
+                total: cart.reduce((s,i) => s+i.price, 0),
+                method: method,
+                slip: slip ? URL.createObjectURL(slip) : null,
+                status: 'pending'
+            };
+            orders.push(order);
+            cart = []; updateCartUI(); toggleCart();
+            alert("สั่งแล้วจ้า! คิวที่ #" + order.id);
+        }
+
+        function updateOrderStatus(index, newStatus) {
+            if (orders[index]) {
+                orders[index].status = newStatus;
+                renderAdminOrders();
+            }
+        }
+
+        function deleteOrder(index) {
+            if (confirm('ยืนยันการลบออเดอร์นี้?')) {
+                orders.splice(index, 1);
+                renderAdminOrders();
+            }
+        }
+
+        function renderAdminOrders() {
+            const tbody = document.getElementById('admin-order-list');
+            tbody.innerHTML = orders.map((o, idx) => {
+                const s = {
+                    pending: ['รอรับ','status-pending-tag'],
+                    cooking: ['กำลังปรุง','status-cooking-tag'],
+                    done: ['เสร็จแล้ว','status-done-tag']
+                }[o.status];
+
+                return `<tr class="border-b">
+                    <td class="p-4 font-bold">#${o.id}</td>
+                    <td class="p-4 text-[10px]">${o.items.map(i => `${i.name}(${i.note})`).join('<br>')}</td>
+                    <td class="p-4 font-bold">฿${o.total}</td>
+                    <td class="p-4">
+                        <span class="text-[10px] block">${o.method}</span>
+                        ${o.slip ? `<img src="${o.slip}" class="slip-preview mt-1" onclick="window.open('${o.slip}')">` : '-'}
+                    </td>
+                    <td class="p-4">
+                        <span class="px-2 py-1 rounded-full text-[10px] font-bold ${s[1]}">${s[0]}</span>
+                    </td>
+                    <td class="p-4">
+                        <div class="flex gap-1">
+                            <button onclick="updateOrderStatus(${idx}, 'cooking')" class="bg-amber-500 text-white p-2 rounded-lg hover:bg-amber-600 transition shadow-sm">🍳</button>
+                            <button onclick="updateOrderStatus(${idx}, 'done')" class="bg-green-500 text-white p-2 rounded-lg hover:bg-green-600 transition shadow-sm">✅</button>
+                            <button onclick="deleteOrder(${idx})" class="text-red-400 p-2 hover:bg-red-50 transition rounded-lg">✕</button>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function toggleCart() { document.getElementById('cart-modal').classList.toggle('hidden'); }
+        function closeOptions() { document.getElementById('options-modal').classList.add('hidden'); }
+        renderProducts();
+    </script>
+</body>
+</html>
